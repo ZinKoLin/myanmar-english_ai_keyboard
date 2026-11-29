@@ -47,6 +47,70 @@ import com.zrok.myanmaraikeyboard.ui.KeyboardKeyView
 import kotlinx.coroutines.*
 
 class TranslationInputMethodService : InputMethodService() {
+    private var speechJob: Job? = null
+    private var speech: com.zrok.myanmaraikeyboard.data.NaraSpeech? = null
+    private lateinit var speechKey: TextView
+    private lateinit var speechStatus: TextView
+    private fun styleSpeechKey(active: Boolean) {
+        if (!::speechKey.isInitialized) return
+        speechKey.setTextColor(if (active) Color.rgb(255, 218, 214) else accent)
+        speechKey.background = keyBackground(if (active) Color.rgb(112, 40, 43) else specialFill)
+        speechKey.textSize = 13f
+        if (active) speechKey.text = "Stop" else speechKey.setKeyIcon(R.drawable.ic_key_microphone, accent)
+        speechKey.contentDescription = if (active) "အသံဖမ်းခြင်း ရပ်မယ်" else "မြန်မာအသံကို စာပြောင်းမယ်"
+    }
+    private fun stopSpeech() {
+        speech?.stop()
+        speechJob?.cancel()
+        styleSpeechKey(false)
+        if (::speechStatus.isInitialized) { speechStatus.text = ""; speechStatus.visibility = View.GONE }
+    }
+    private fun toggleSpeech() {
+        if (speechJob?.isActive == true) {
+            speech?.stop()
+            speechKey.text = "…"
+            speechStatus.text = "နောက်ဆုံးအသံပိုင်းကို စာပြောင်းနေသည်…"
+            return
+        }
+        if (speechJob?.isCompleted == false) return
+        val info = currentInputEditorInfo ?: return
+        val variation = info.inputType and InputType.TYPE_MASK_VARIATION
+        if (variation in listOf(InputType.TYPE_TEXT_VARIATION_PASSWORD,
+                InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD, InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD) ||
+            (info.inputType and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_NUMBER &&
+                variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD)) {
+            android.widget.Toast.makeText(this, "Password နေရာမှာ အသံစာရိုက် မသုံးနိုင်ပါ", android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED ||
+            !com.zrok.myanmaraikeyboard.data.NaraModels.ready(this)) {
+            startActivity(Intent(this, com.zrok.myanmaraikeyboard.SpeechSetupActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return
+        }
+        val editor = currentInputConnection
+        val mode = translating
+        val editing = editingPreview
+        styleSpeechKey(true)
+        speechStatus.visibility = View.VISIBLE
+        speechJob = scope.launch {
+            val recognizer = com.zrok.myanmaraikeyboard.data.NaraSpeech(this@TranslationInputMethodService)
+            speech = recognizer
+            try {
+                recognizer.listen({ speechStatus.text = it }, { text ->
+                    if (inputVisible && currentInputConnection === editor && translating == mode && editingPreview == editing) {
+                        input(text + " ")
+                        speechStatus.text = text
+                    }
+                })
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (e: Exception) {
+                android.widget.Toast.makeText(this@TranslationInputMethodService,
+                    "အသံစာပြောင်းမရပါ။ ${e.message}", android.widget.Toast.LENGTH_LONG).show()
+            } finally {
+                recognizer.stop(); speech = null; styleSpeechKey(false); speechStatus.text = ""; speechStatus.visibility = View.GONE
+            }
+        }
+    }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var myanmar = true
     private var shifted = false
@@ -160,8 +224,9 @@ class TranslationInputMethodService : InputMethodService() {
         root = column()
         root.setPadding(dp(2), dp(4), dp(2), dp(8))
         root.setBackgroundColor(surface)
-        val toolbar = LinearLayout(this)
+        val toolbar = LinearLayout(this).apply { isBaselineAligned = false; gravity = Gravity.CENTER_VERTICAL }
         translateToggle = tile("Translate", true) {
+            stopSpeech()
             translating = !translating
             panel.visibility = if (translating) View.VISIBLE else View.GONE
             if (translating) showTranslationPage(false, false)
@@ -175,6 +240,16 @@ class TranslationInputMethodService : InputMethodService() {
             refreshSuggestions()
         }
         toolbar.addView(translateToggle, params(2f, 44))
+        speechKey = tile("🎤", true) { toggleSpeech() }.apply {
+            contentDescription = "မြန်မာအသံစာရိုက် · Nara SAR; hold for setup"
+            setOnLongClickListener {
+                stopSpeech()
+                startActivity(Intent(this@TranslationInputMethodService, com.zrok.myanmaraikeyboard.SpeechSetupActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                true
+            }
+        }
+        toolbar.addView(speechKey, params(1f, 44))
+        styleSpeechKey(false)
         toneKey = tile(tone.label, true) {
             if (!toneKey.isEnabled) return@tile
             tone = Tone.entries[(tone.ordinal + 1) % Tone.entries.size]
@@ -192,6 +267,14 @@ class TranslationInputMethodService : InputMethodService() {
             startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }.apply { contentDescription = "Keyboard settings" }, params(0.85f, 44))
         root.addView(toolbar)
+        speechStatus = TextView(this).apply {
+            setTextColor(accent); textSize = 13f; visibility = View.GONE
+            setPadding(dp(12), dp(8), dp(12), dp(8)); maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            background = keyBackground(editorFill)
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        root.addView(speechStatus, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(3), dp(4), dp(3), dp(4)) })
         panel = column()
         directionKey = tile(direction.label, true) {}
         directionKey.contentDescription = "Switch translation direction"
@@ -458,6 +541,7 @@ class TranslationInputMethodService : InputMethodService() {
     }
 
     private fun clearTypedText() {
+        stopSpeech()
         request?.cancel()
         request = null
         cancelPendingRefresh()
@@ -788,11 +872,25 @@ class TranslationInputMethodService : InputMethodService() {
             setOnLongClickListener { showAlternatives(this, listOf("!", "?", ",", ".", "…", ":", ";", "\"", "'")); true }
         }, params(1f))
         val editorAction = editorActionInfo()
-        bottom.addView(tile("↵", true) { input("\n") }.apply {
+        val primaryEditorAction = !translating && editorAction.action in
+            listOf(EditorInfo.IME_ACTION_GO, EditorInfo.IME_ACTION_SEARCH)
+        bottom.addView(tile(if (primaryEditorAction) editorAction.label else "↵", true) {
+            if (primaryEditorAction) {
+                val connection = currentInputConnection
+                connection?.finishComposingText()
+                if (connection?.performEditorAction(editorAction.action) != true) {
+                    connection?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
+                    connection?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER))
+                }
+            } else input("\n")
+        }.apply {
             kind = KeyboardKeyView.Kind.ENTER
-            setKeyIcon(R.drawable.ic_key_enter, onAccent)
-            contentDescription = "Enter, new line"
-            if (!translating && editorAction.action != EditorInfo.IME_ACTION_NONE &&
+            if (!primaryEditorAction) setKeyIcon(R.drawable.ic_key_enter, onAccent)
+            contentDescription = if (primaryEditorAction) editorAction.label else "Enter, new line"
+            if (primaryEditorAction) {
+                setOnLongClickListener { input("\n"); true }
+            }
+            if (!primaryEditorAction && !translating && editorAction.action != EditorInfo.IME_ACTION_NONE &&
                 editorAction.action != EditorInfo.IME_ACTION_UNSPECIFIED) {
                 contentDescription = "Enter, new line; hold for ${editorAction.label}"
                 setOnLongClickListener {
@@ -835,7 +933,7 @@ class TranslationInputMethodService : InputMethodService() {
             ?: EditorInfo.IME_ACTION_NONE
         return when (action) {
             EditorInfo.IME_ACTION_GO -> EditorActionInfo(action, "Go")
-            EditorInfo.IME_ACTION_SEARCH -> EditorActionInfo(action, "⌕")
+            EditorInfo.IME_ACTION_SEARCH -> EditorActionInfo(action, "Search")
             EditorInfo.IME_ACTION_SEND -> EditorActionInfo(action, "Send")
             EditorInfo.IME_ACTION_NEXT -> EditorActionInfo(action, "Next")
             EditorInfo.IME_ACTION_DONE -> EditorActionInfo(action, "Done")
@@ -1244,6 +1342,7 @@ class TranslationInputMethodService : InputMethodService() {
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
+        stopSpeech()
         inputVisible = false
         cancelSuggestionRequests()
         deleteRepeat?.cancel()
@@ -1322,6 +1421,7 @@ class TranslationInputMethodService : InputMethodService() {
 
     override fun onEvaluateFullscreenMode() = false
     override fun onStartInputView(info: android.view.inputmethod.EditorInfo?, restarting: Boolean) {
+        stopSpeech()
         super.onStartInputView(info, restarting)
         inputVisible = true
         cancelSuggestionRequests()
@@ -1366,6 +1466,7 @@ class TranslationInputMethodService : InputMethodService() {
     }
 
     override fun onDestroy() {
+        stopSpeech()
         cancelSuggestionRequests()
         systemWords.close()
         onlineWords.clear()

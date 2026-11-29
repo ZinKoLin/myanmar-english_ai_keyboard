@@ -101,6 +101,11 @@ public class KeyboardTranslationProbe extends Instrumentation {
     @Override public void onStart() {
         Bundle result = new Bundle();
         try {
+            if ("speech".equals(arguments.getString("action"))) {
+                result.putString("stream", SpeechChecks.run(getTargetContext()));
+                finish(-1, result);
+                return;
+            }
             if ("mon".equals(arguments.getString("action"))) {
                 String report = MonTranslationChecks.run(getTargetContext(), line -> {
                     Bundle progress = new Bundle(); progress.putString("stream", line); sendStatus(0, progress);

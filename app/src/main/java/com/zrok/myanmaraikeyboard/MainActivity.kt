@@ -96,6 +96,9 @@ class MainActivity : ComponentActivity() {
                         Text(androidx.compose.ui.res.stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall)
                     }
                     Text("သင့်စိတ်ကြိုက် ပြင်ဆင်ပါ", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextButton(onClick = {
+                        startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://gist.github.com/ZinKoLin/22e4f4dd39f5a49a13499ec3031cb33a")))
+                    }) { Text("Privacy Policy · ကိုယ်ရေးအချက်အလက် မူဝါဒ") }
                     Button(onClick = { startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) }, modifier = Modifier.fillMaxWidth()) {
                         Text("Keyboard ဖွင့်ရန်")
                     }
@@ -259,10 +262,6 @@ class MainActivity : ComponentActivity() {
                         if (azureEnabled) connectionResult?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                     }
                     SettingsCard("Gemini connection") {
-                    Text("မွန်ဘာသာပြန်: MonDictDB အဘိဓာန်အချက်အလက် ၁၉,၀၈၀ ခုကို အထောက်အကူပြု သုံးထားသည်။ အဓိပ္ပာယ်တစ်မျိုးတည်းရှိသော စကားလုံးအတိအကျကို ဖုန်းထဲကနေ ပြန်ပေးပြီး စာကြောင်းများကို AI ဖြင့် ပြန်သည်။ မွန်ဘာသာတတ်သူဖြင့် ရလဒ်စစ်ဆေးပါ။", style = MaterialTheme.typography.bodySmall)
-                    TextButton(onClick = { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/Barnista/MonDictDB"))) }) {
-                        Text("မွန်အဘိဓာန်အရင်းအမြစ်နှင့် license ↗")
-                    }
                     Text("Gemini key ရယူရန်", style = MaterialTheme.typography.titleSmall)
                     Text("၁။ Google AI Studio ကိုဖွင့်ပြီး Google account ဖြင့် ဝင်ပါ။\n၂။ API Keys စာမျက်နှာမှာ Create API key နှိပ်ပြီး project ရွေးပါ သို့မဟုတ် အသစ်ဖန်တီးပါ။\n၃။ Key ကို Copy ကူးပြီး အောက်က Gemini API key 1 မှာ ထည့်ပါ။\n၄။ Save connection နှိပ်ပြီး Test saved connection ဖြင့် စမ်းပါ။", style = MaterialTheme.typography.bodySmall)
                     TextButton(onClick = { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://aistudio.google.com/api-keys"))) }) {

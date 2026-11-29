@@ -1,4 +1,5 @@
 plugins {
+    id("com.chaquo.python")
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -6,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.zrok.myanmaraikeyboard"
-    compileSdk = 35
+    compileSdk = 36
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -18,11 +19,12 @@ android {
     }
 
     defaultConfig {
+        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
         applicationId = "com.zrok.myanmaraikeyboard"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 2
-        versionName = "1.0.0"
+        targetSdk = 36
+        versionCode = 4
+        versionName = "1.0.1"
         testInstrumentationRunner = "com.zrok.myanmaraikeyboard.KeyboardTranslationProbe"
     }
 
@@ -33,7 +35,11 @@ android {
     }
 }
 
+chaquopy {
+    defaultConfig { version = "3.12"; buildPython("py", "-3.12") }
+}
 dependencies {
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.23.2")
     testImplementation("junit:junit:4.13.2")
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(composeBom)

@@ -2,9 +2,15 @@
 
 # Brain Keyboard
 
+**Windows:** ကွန်ပြူတာ၏ မူလ keyboard ကို မထိခိုက်ဘဲ Always-on-Top floating window ဖြင့် မြန်မာ/English/အခြားဘာသာများကို Gemini/Azure ဖြင့် ချက်ချင်းဘာသာပြန်ပြီး မူလ app ထဲ ပြန်ထည့်ပေးသော Windows Floating Translator ကို ထည့်ထားပါသည်။ [Windows အသုံးပြုနည်းနှင့် build](windows/README.md) ကို ကြည့်ပါ။ Build ပြီးနောက် `windows/dist/BrainKeyboard.exe` ကို ဖွင့်သုံးနိုင်ပါသည်။
+
+မြန်မာအသံကို စာပြောင်းရန် Keyboard ရဲ့ 🎤 ကိုနှိပ်ပါ။ **Powered by Nara SAR** — model ကို တစ်ကြိမ် 450 MB ခန့်ထည့်ပြီး offline အသုံးပြုနိုင်ပါသည်။ အသံအပိုင်းတိုတိုအလိုက် စာထည့်ပေးပြီး session ပြီးလျှင် ယာယီအသံနှင့် decoder cache ကို ရှင်းပေးပါသည်။ [အသုံးပြုနည်းနှင့် ကန့်သတ်ချက်များ](docs/NARA_SPEECH.md)
+
 မြန်မာနှင့် English စာရိုက်နိုင်ပြီး ဘာသာပြန်ခြင်း၊ English spelling suggestions၊ emoji နှင့် stickers ပါဝင်သော native Android keyboard ဖြစ်သည်။ Keyboard ကို Kotlin InputMethodService ဖြင့်၊ settings app ကို Jetpack Compose ဖြင့် တည်ဆောက်ထားသည်။
 
-**Version:** 1.0.0 · **versionCode:** 2 · **Android:** 8.0/API 26+ · **application ID:** `com.zrok.myanmaraikeyboard`
+**Version:** 1.0.1 · **versionCode:** 4 · **Android:** 8.0/API 26+ (target API 36) · **application ID:** `com.zrok.myanmaraikeyboard`
+
+[Privacy Policy](https://gist.github.com/ZinKoLin/22e4f4dd39f5a49a13499ec3031cb33a) · Support: shootking94@gmail.com
 
 [Release APK / AAB](https://github.com/ZinKoLin/myanmar-english_ai_keyboard/releases/latest) · [Languages](LANGUAGES.md) · [Word suggestions](WORD_SUGGESTIONS.md) · [Release notes](docs/RELEASE_1_0_0.md)
 

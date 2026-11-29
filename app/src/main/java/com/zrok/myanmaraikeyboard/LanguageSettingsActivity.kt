@@ -53,7 +53,7 @@ class LanguageSettingsActivity : Activity() {
         targetSpinner = Spinner(this)
         root.addView(targetSpinner)
         root.addView(label("Built-in keys: Myanmar and English. For other scripts, paste text or hold the globe key to switch keyboards."))
-        root.addView(label("မွန်: အဘိဓာန် + AI · တိုင်းရင်းသားဘာသာများကို စမ်းသပ်ပြန်ဆိုပေးသည်။ ရလဒ်စစ်ဆေးပါ။"))
+        root.addView(label("တိုင်းရင်းသားဘာသာများကို AI ဖြင့် စမ်းသပ်ပြန်ဆိုပေးသည်။ ရလဒ်စစ်ဆေးပါ။"))
         search = EditText(this).apply {
             hint = "Search language / code / မြန်မာ"
             setSingleLine(true)
